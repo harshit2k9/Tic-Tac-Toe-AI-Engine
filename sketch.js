@@ -1,130 +1,94 @@
-
-let board = [
-  ['', '', ''],
-  ['', '', ''],
-  ['', '', '']
-];
-
-let w; // = width / 3;
-let h; // = height / 3;
-
-let ai = 'X';
-let human = 'O';
+let board = [["", "", ""], ["", "", ""], ["", "", ""]];
+let w, h;
+const ai = "X";
+const human = "O";
 let currentPlayer = human;
-
-var button = document.createElement("button");
+let resultMessage;
+let restartButton;
 
 function setup() {
   createCanvas(400, 400);
   w = width / 3;
   h = height / 3;
+  resultMessage = createP("");
+  resultMessage.style("font-size", "24px");
+  resultMessage.hide();
+  restartButton = createButton("Play again");
+  restartButton.mousePressed(resetGame);
+  restartButton.hide();
   bestMove();
 }
 
 function equals3(a, b, c) {
-  return a == b && b == c && a != '';
+  return a === b && b === c && a !== "";
 }
 
 function checkWinner() {
-  let winner = null;
-
-  // horizontal
   for (let i = 0; i < 3; i++) {
-    if (equals3(board[i][0], board[i][1], board[i][2])) {
-      winner = board[i][0];
-    }
+    if (equals3(board[i][0], board[i][1], board[i][2])) return board[i][0];
+    if (equals3(board[0][i], board[1][i], board[2][i])) return board[0][i];
   }
+  if (equals3(board[0][0], board[1][1], board[2][2])) return board[0][0];
+  if (equals3(board[2][0], board[1][1], board[0][2])) return board[2][0];
+  const hasOpenSpot = board.some((row) => row.some((cell) => cell === ""));
+  return hasOpenSpot ? null : "tie";
+}
 
-  // Vertical
-  for (let i = 0; i < 3; i++) {
-    if (equals3(board[0][i], board[1][i], board[2][i])) {
-      winner = board[0][i];
-    }
-  }
-
-  // Diagonal
-  if (equals3(board[0][0], board[1][1], board[2][2])) {
-    winner = board[0][0];
-  }
-  if (equals3(board[2][0], board[1][1], board[0][2])) {
-    winner = board[2][0];
-  }
-
-  let openSpots = 0;
-  for (let i = 0; i < 3; i++) {
-    for (let j = 0; j < 3; j++) {
-      if (board[i][j] == '') {
-        openSpots++;
-      }
-    }
-  }
-
-  if (winner == null && openSpots == 0) {
-    return 'tie';
-  } else {
-    return winner;
-  }
+function finishGame(result) {
+  if (result === null) return;
+  resultMessage.html(result === "tie" ? "Tie game!" : `${result} wins!`);
+  resultMessage.show();
+  restartButton.show();
+  noLoop();
 }
 
 function mousePressed() {
-  if (currentPlayer == human) {
-    // Human make turn
-    let i = floor(mouseX / w);
-    let j = floor(mouseY / h);
-    // If valid turn
-    if (board[i][j] == '') {
-      board[i][j] = human;
-      currentPlayer = ai;
-      bestMove();
-    }
+  if (currentPlayer !== human || checkWinner() !== null) return;
+  const i = Math.floor(mouseX / w);
+  const j = Math.floor(mouseY / h);
+  if (i < 0 || i >= 3 || j < 0 || j >= 3 || board[i][j] !== "") return;
+  board[i][j] = human;
+  const humanResult = checkWinner();
+  if (humanResult !== null) {
+    finishGame(humanResult);
+    return;
   }
+  currentPlayer = ai;
+  bestMove();
+  finishGame(checkWinner());
 }
 
 function draw() {
   background(255);
   strokeWeight(4);
-
   line(w, 0, w, height);
   line(w * 2, 0, w * 2, height);
   line(0, h, width, h);
   line(0, h * 2, width, h * 2);
 
-  for (let j = 0; j < 3; j++) {
-    for (let i = 0; i < 3; i++) {
-      let x = w * i + w / 2;
-      let y = h * j + h / 2;
-      let spot = board[i][j];
-      textSize(32);
-      let r = w / 4;
-      if (spot == human) {
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 3; col++) {
+      const x = w * col + w / 2;
+      const y = h * row + h / 2;
+      const spot = board[row][col];
+      const radius = w / 4;
+      if (spot === human) {
         noFill();
-        ellipse(x, y, r * 2);
-      } else if (spot == ai) {
-        line(x - r, y - r, x + r, y + r);
-        line(x + r, y - r, x - r, y + r);
+        ellipse(x, y, radius * 2);
+      } else if (spot === ai) {
+        line(x - radius, y - radius, x + radius, y + radius);
+        line(x + radius, y - radius, x - radius, y + radius);
       }
     }
   }
+  finishGame(checkWinner());
+}
 
-  let result = checkWinner();
-  if (result != null) {
-    noLoop();
-    let resultP = createP('');
-    resultP.style('font-size', '32pt');
-    button.text
-    if (result == 'tie') {
-      resultP.html('Tie!');
-      button.onlick = reload();
-      function reload(){
-        location.reload();
-      }
-      
-    } else {
-      resultP.html(`${result} wins!`);
-      button.onclick = reload();
-      function reload(){
-        location.reload();
-      }
-    }
-  }
+function resetGame() {
+  board = [["", "", ""], ["", "", ""], ["", "", ""]];
+  currentPlayer = human;
+  resultMessage.hide();
+  restartButton.hide();
+  loop();
+  bestMove();
 }
